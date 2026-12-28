@@ -9,3 +9,11 @@ This repo is one Agent Skill, `skills/kvemo/`, and one subagent, `agents/kvemo-h
 - Run `python test/test_history.py` after every change.
 - No em dash, en dash, ellipsis character, or curly quotes anywhere (CI fails on them).
 - User-visible changes go under `## Unreleased` in `CHANGELOG.md`. Keep the version in `SKILL.md` and `.claude-plugin/plugin.json` the same.
+
+## Releases
+
+Only when asked.
+
+1. Bump the version in `skills/kvemo/SKILL.md` and `.claude-plugin/plugin.json`.
+2. Rename `## Unreleased` in `CHANGELOG.md` to `## kvemo (Karsa Wave Memory) X.Y.Z · YYYY-MM-DD`.
+3. Commit `Release X.Y.Z`, tag `vX.Y.Z`, push both. The `release` workflow checks the versions, builds `kvemo.skill`, and publishes the release with that CHANGELOG section as notes.

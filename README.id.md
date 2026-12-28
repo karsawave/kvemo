@@ -1,5 +1,9 @@
 # kvemo
 
+[![check](https://github.com/karsawave/kvemo/actions/workflows/check.yml/badge.svg)](https://github.com/karsawave/kvemo/actions/workflows/check.yml)
+[![release](https://img.shields.io/github/v/release/karsawave/kvemo)](https://github.com/karsawave/kvemo/releases)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 [English](README.md) · **Bahasa Indonesia**
 
 kvemo (Karsa Wave Memory) adalah memori audit [kwav](https://github.com/karsawave/kwav). kvemo membaca laporan yang sudah disimpan kwav di proyek Anda, lalu menunjukkan temuan yang masih terbuka dan sejak kapan, yang sudah diperbaiki, yang muncul lagi, dan risiko diterima yang hampir kedaluwarsa.
@@ -29,6 +33,8 @@ Claude Code, sudah termasuk subagent `kvemo-historian`:
 ```
 
 Dari hasil clone, atau untuk agent lain, salin `skills/kvemo` ke folder yang dibaca agent Anda (`~/.claude/skills/`, `~/.agents/skills/`). Untuk Claude Code, salin juga `agents/kvemo-historian.md` ke `~/.claude/agents/`.
+
+Untuk Claude.ai, unduh `kvemo.skill` dari [Releases](https://github.com/karsawave/kvemo/releases) lalu unggah di Settings, Skills.
 
 Butuh Python 3.8 atau lebih baru, tanpa paket tambahan, dan laporan dari kwav 1.1.0 atau lebih baru.
 

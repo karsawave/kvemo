@@ -1,5 +1,9 @@
 # kvemo
 
+[![check](https://github.com/karsawave/kvemo/actions/workflows/check.yml/badge.svg)](https://github.com/karsawave/kvemo/actions/workflows/check.yml)
+[![release](https://img.shields.io/github/v/release/karsawave/kvemo)](https://github.com/karsawave/kvemo/releases)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **English** · [Bahasa Indonesia](README.id.md)
 
 kvemo (Karsa Wave Memory) is the memory of [kwav](https://github.com/karsawave/kwav) audits. It reads the reports kwav already saved in your project and shows which findings are open and since when, which were fixed, which came back, and which accepted risks expire soon.
@@ -29,6 +33,8 @@ Claude Code, with the `kvemo-historian` subagent:
 ```
 
 From a clone, or for another agent, copy `skills/kvemo` into the folder your agent reads (`~/.claude/skills/`, `~/.agents/skills/`). For Claude Code, also copy `agents/kvemo-historian.md` to `~/.claude/agents/`.
+
+For Claude.ai, download `kvemo.skill` from [Releases](https://github.com/karsawave/kvemo/releases) and upload it in Settings, Skills.
 
 Needs Python 3.8 or newer, with no packages, and reports from kwav 1.1.0 or newer.
 
