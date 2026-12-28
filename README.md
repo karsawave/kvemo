@@ -56,7 +56,7 @@ python -I skills/kvemo/scripts/history.py <project> [--find TEXT | --all]
 | not seen | absent from a later full report, but never listed as fixed |
 | accepted | listed under "Accepted" |
 
-A finding is one ID in one file, so a merged finding counts once per ID. The history shows what audits reported. Only a new audit checks the code.
+A finding is one ID in one file. IDs that a report merged are counted together while they share the same history. The history shows what audits reported. Only a new audit checks the code.
 
 ## Credits
 

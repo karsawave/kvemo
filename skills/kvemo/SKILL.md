@@ -32,7 +32,7 @@ If Python is missing, say so in one line. Then read the reports yourself in date
 
 ## What a status means
 
-A finding is one ID in one file. A merged finding counts once per ID, so totals can be higher than the summary in a report.
+A finding is one ID in one file. IDs that a report merged into one finding are shown and counted together while they share the same history.
 
 | Status | Meaning |
 |---|---|

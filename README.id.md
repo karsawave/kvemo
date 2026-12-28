@@ -56,7 +56,7 @@ python -I skills/kvemo/scripts/history.py <proyek> [--find TEKS | --all]
 | tidak terlihat (`not seen`) | tidak ada di laporan penuh berikutnya, tapi tidak pernah tercatat diperbaiki |
 | diterima (`accepted`) | tercatat di "Diterima" |
 
-Satu temuan adalah satu ID di satu file, jadi temuan gabungan dihitung sekali per ID. Riwayat menunjukkan apa yang dilaporkan audit. Hanya audit baru yang memeriksa kodenya.
+Satu temuan adalah satu ID di satu file. ID yang digabung di laporan dihitung sebagai satu selama riwayatnya sama. Riwayat menunjukkan apa yang dilaporkan audit. Hanya audit baru yang memeriksa kodenya.
 
 ## Kredit
 

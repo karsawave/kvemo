@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
 
 permissions:
   contents: read
@@ -32,6 +34,19 @@ jobs:
 
       - name: Tests
         run: python test/test_history.py
+
+      - name: The current kwav sample report is readable
+        run: |
+          mkdir -p "$RUNNER_TEMP/demo/docs/kwav"
+          report="$RUNNER_TEMP/demo/docs/kwav/all-2026-01-01.md"
+          curl -fsSL -o "$report" https://raw.githubusercontent.com/karsawave/kwav/main/skills/kwav/examples/test-project/sample-report.md
+          python -I skills/kvemo/scripts/history.py "$RUNNER_TEMP/demo" | tee out.txt
+          want=$(grep -cE '^\*\*.*\[(CRITICAL|HIGH|MEDIUM|LOW)\]' "$report")
+          got=$(grep -oP '^Findings.*: \K\d+(?= open)' out.txt)
+          echo "$want findings in the report, $got read"
+          test "$want" -gt 0
+          test "$got" -ge "$want"
+          ! grep -q '^Warning' out.txt
 
       - name: Validate with skills-ref
         run: |

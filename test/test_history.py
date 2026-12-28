@@ -67,6 +67,14 @@ class HistoryTest(unittest.TestCase):
         })
         self.assertIn("1 open, 0 regressed, 0 fixed, 1 not seen", out)
 
+    def test_skipped_modules_sharing_one_reason(self):
+        out = self.run_history({
+            "all-2026-10-01.md": report(finding("TEST-1", "tests/ (missing)"), finding("DOCS-1", "README.md (missing)"),
+                                        finding("DB-3", "a.php:3")),
+            "all-2026-10-02.md": report(skipped="test, infra, docs: no related db file · seo: behind login"),
+        })
+        self.assertIn("2 open, 0 regressed, 0 fixed, 1 not seen", out)
+
     def test_other_module_report_says_nothing(self):
         out = self.run_history({
             "all-2026-10-01.md": report(finding("DB-3", "a.php:3")),
@@ -85,9 +93,17 @@ class HistoryTest(unittest.TestCase):
                        finding("DOCS-1", "README.md (missing)", label="Lokasi"), mode="penuh")
                 + "\nDiterima\n- SEC-13 invoice.php: disengaja (sampai 2027-01-10)\n")
         out = self.run_history({"all-2026-10-01.md": text})
-        self.assertIn("3 open", out)
+        self.assertIn("2 open", out)
+        self.assertIn("SEC-27, SEC-42 config.php: Some title", out)
         self.assertIn("1 accepted", out)
         self.assertIn("DOCS-1 README.md:", out)
+
+    def test_merged_ids_split_when_only_one_is_fixed(self):
+        out = self.run_history({
+            "all-2026-10-01.md": report(finding("SEC-35, DB-4", "a.php:3")),
+            "all-2026-10-02.md": report(finding("DB-4", "a.php:3"), fixed=["SEC-35 Some title (a.php)"]),
+        })
+        self.assertIn("1 open, 0 regressed, 1 fixed", out)
 
     def test_find(self):
         files = {"all-2026-10-01.md": report(finding("SEC-2", "app/a.php:3"), finding("SEC-25", "b.php:1"))}
@@ -104,6 +120,12 @@ class HistoryTest(unittest.TestCase):
         self.assertNotIn("more, use", out)
         self.assertIn("SEC-4 z.php: Old (all-2026-10-01.md)", out)
         self.assertIn("SEC-5 y.php: (no title)", out)
+
+    def test_unreadable_fixed_and_accepted_lines_are_reported(self):
+        good = {"all-2026-10-01.md": report(fixed=["SEC-2 Old (a.php)"], accepted=["SEC-5 y.php: reason"])}
+        self.assertNotIn("Warning", self.run_history(good))
+        bad = {"all-2026-10-01.md": report(fixed=["SEC-2 Old, no path"], accepted=["SEC-5 no colon"])}
+        self.assertIn("2 fixed or accepted line(s) without a readable path", self.run_history(bad))
 
     def test_config(self):
         config = ('{"laporan": "audit", "terima": ['

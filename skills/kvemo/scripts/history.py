@@ -58,14 +58,18 @@ def visible_lines(text):
 def parse_report(path):
     module, date, number = NAME.fullmatch(path.name).groups()
     report = {"name": path.name, "module": module, "date": date, "number": int(number or 1),
-              "diff": False, "skipped": set(), "seen": {}, "fixed": {}, "accepted": {}, "unread": 0}
+              "diff": False, "skipped": set(), "seen": {}, "fixed": {}, "accepted": {}, "unread": 0, "unread_lines": 0}
     section, pending = "findings", None
     for line in visible_lines(path.read_text(encoding="utf-8", errors="replace")):
         section = SECTIONS.get(line.strip("#* :").lower(), section)
         if re.search(r"\bMode:\s*diff\b", line):
             report["diff"] = True
         if re.match(r"(Skipped modules|Modul dilewati):", line):
-            report["skipped"] |= {m for m in MODULES.values() if re.search(rf"\b{m}\b[^.:]*:", line.split(":", 1)[1])}
+            # "seo: reason. infra: reason" and "test, infra, docs: one reason"
+            names = "|".join(MODULES.values())
+            for group in re.findall(rf"(?:^|[.;·,])\s*((?:{names})(?:(?:\s*,\s*|\s+(?:and|dan)\s+)(?:{names}))*)\s*:",
+                                    line.split(":", 1)[1]):
+                report["skipped"] |= set(re.findall(names, group))
         m = re.match(r"\|\s*(\w+)\s*\|\s*⚪", line)
         if m:
             report["skipped"].add(m.group(1))
@@ -89,11 +93,15 @@ def parse_report(path):
             if m:
                 for i in re.split(r",\s*", m.group(1)):
                     report["fixed"][(i, clean_path(m.group(3)))] = m.group(2)
+            elif re.match(rf"\W*{ID}\b", line):
+                report["unread_lines"] += 1
         elif section == "accepted":
             m = re.match(rf"\W*{IDS}\s+(.+?):(?:\d+:)?\s", line)
             if m:
                 for i in re.split(r",\s*", m.group(1)):
                     report["accepted"][(i, clean_path(m.group(2)))] = ""
+            elif re.match(rf"\W*{ID}\b", line):
+                report["unread_lines"] += 1
     report["unread"] += pending is not None
     return report
 
@@ -128,6 +136,15 @@ def build(reports):
         e["since"] = run[0]["date"] if run else e["events"][0][1]["date"]
         e["times"] = len(run)
     return entries
+
+
+def merge(entries):
+    """IDs that share one finding (same file, title, and history) become one entry."""
+    groups = {}
+    for (finding_id, path), e in entries.items():
+        history = tuple((name, r["name"]) for name, r in e["events"])
+        groups.setdefault((path, e["title"] or finding_id, history), []).append((finding_id, e))
+    return {(", ".join(i for i, _ in g), path): g[0][1] for (path, _, _), g in groups.items()}
 
 
 def load_config(root):
@@ -197,6 +214,9 @@ def main():
     for r in reports:
         if r["unread"]:
             print(f"Warning: {r['name']}: {r['unread']} finding(s) without a readable ID or location, left out")
+        if r["unread_lines"]:
+            print(f"Warning: {r['name']}: {r['unread_lines']} fixed or accepted line(s) without a readable path, "
+                  "left out, so a returning finding may show as open")
 
     if args.find:
         text = args.find.replace("\\", "/").lower()
@@ -211,9 +231,9 @@ def main():
         return 0
 
     by_status = {s: [] for s in ("open", "regressed", "fixed", "not seen", "accepted")}
-    for item in entries.items():
+    for item in merge(entries).items():
         by_status[item[1]["status"]].append(item)
-    print("Findings (per ID and file): " + ", ".join(f"{len(v)} {s}" for s, v in by_status.items()))
+    print("Findings: " + ", ".join(f"{len(v)} {s}" for s, v in by_status.items()))
 
     limit = len(entries) if args.all else LIMIT
 
