@@ -1,0 +1,127 @@
+"""Runs history.py on small report sequences. Usage: python test/test_history.py"""
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parent.parent / "skills/kvemo/scripts/history.py"
+SECRET = "sk_live_do_not_print"
+
+
+def finding(ids, path, severity="HIGH", title="Some title", label="Location"):
+    return (f"**🟠 [{severity}] {ids} {title}** [new]\nModule: security\n{label}: {path}\n"
+            f"Evidence:\n    key = '{SECRET}'\n    **🔴 [CRITICAL] SEC-99 fake**\n    Location: fake.php:1\nImpact: x\n")
+
+
+def report(*findings, mode="full", fixed=(), accepted=(), skipped=""):
+    text = f"kwav · Karsa Wave Audit · all · demo\nkwav version: 1.4.1 · Date: x · Mode: {mode}\n"
+    if skipped:
+        text += f"Skipped modules: {skipped}\n"
+    text += "\n" + "\n".join(findings)
+    if fixed:
+        text += "\nFixed since last report\n" + "\n".join(f"✅ {f}" for f in fixed) + "\n"
+    if accepted:
+        text += "\nAccepted\n" + "\n".join(f"- {a}" for a in accepted) + "\n"
+    return text + "\nNot checked\n⚪ SEC-19 HTTPS: no server config.\n\nFix order\n1. SEC-2 Some title\n"
+
+
+class HistoryTest(unittest.TestCase):
+    def run_history(self, files, *args, config=None, folder="docs/kwav", code=0):
+        with tempfile.TemporaryDirectory() as tmp:
+            reports = Path(tmp) / folder
+            reports.mkdir(parents=True)
+            for name, text in files.items():
+                (reports / name).write_text(text, encoding="utf-8")
+            if config is not None:
+                (Path(tmp) / ".kwav.json").write_text(config, encoding="utf-8")
+            done = subprocess.run([sys.executable, "-I", str(SCRIPT), tmp, "--today", "2026-12-28", *args],
+                                  capture_output=True, encoding="utf-8")
+        self.assertEqual(done.returncode, code, done.stderr)
+        self.assertNotIn(SECRET, done.stdout)
+        self.assertNotIn("SEC-99", done.stdout)
+        return done.stdout
+
+    def test_open_age_survives_line_move_and_diff_report(self):
+        out = self.run_history({
+            "all-2026-10-01.md": report(finding("SEC-2", "a.php:3")),
+            "all-2026-10-02.md": report(finding("DB-3", "b.php:9"), mode="diff"),
+            "all-2026-10-03.md": report(finding("SEC-2", "./a.php:8"), finding("DB-3", "b.php:9")),
+        })
+        self.assertIn("2 open, 0 regressed, 0 fixed, 0 not seen", out)
+        self.assertIn("SEC-2 a.php: Some title (since 2026-10-01, in 2 report(s))", out)
+
+    def test_regressed_only_after_listed_as_fixed(self):
+        out = self.run_history({
+            "all-2026-10-01.md": report(finding("SEC-2", "a.php:3"), finding("UI-1", "c.php:1")),
+            "all-2026-10-02.md": report(fixed=["SEC-2 Some title (a.php)"]),
+            "all-2026-10-03.md": report(finding("SEC-2", "a.php:3"), finding("UI-1", "c.php:1")),
+        })
+        self.assertIn("1 open, 1 regressed", out)
+        self.assertIn("SEC-2 a.php: Some title (back since 2026-10-03)", out)
+
+    def test_missing_is_not_called_fixed(self):
+        out = self.run_history({
+            "all-2026-10-01.md": report(finding("SEC-2", "a.php:3"), finding("SEO-1", "d.php:1")),
+            "all-2026-10-02.md": report(skipped="seo: every page is behind login."),
+        })
+        self.assertIn("1 open, 0 regressed, 0 fixed, 1 not seen", out)
+
+    def test_other_module_report_says_nothing(self):
+        out = self.run_history({
+            "all-2026-10-01.md": report(finding("DB-3", "a.php:3")),
+            "security-2026-10-02.md": report(),
+        })
+        self.assertIn("1 open", out)
+
+    def test_same_day_numbers_sort_as_numbers(self):
+        files = {f"all-2026-10-01-{n}.md": report() for n in range(2, 10)}
+        files["all-2026-10-01.md"] = report()
+        files["all-2026-10-01-10.md"] = report(finding("SEC-2", "a.php:3"))
+        self.assertIn("1 open", self.run_history(files))
+
+    def test_indonesian_merged_missing_and_accepted(self):
+        text = (report(finding("SEC-27, SEC-42", "config.php:4", label="Lokasi"),
+                       finding("DOCS-1", "README.md (missing)", label="Lokasi"), mode="penuh")
+                + "\nDiterima\n- SEC-13 invoice.php: disengaja (sampai 2027-01-10)\n")
+        out = self.run_history({"all-2026-10-01.md": text})
+        self.assertIn("3 open", out)
+        self.assertIn("1 accepted", out)
+        self.assertIn("DOCS-1 README.md:", out)
+
+    def test_find(self):
+        files = {"all-2026-10-01.md": report(finding("SEC-2", "app/a.php:3"), finding("SEC-25", "b.php:1"))}
+        out = self.run_history(files, "--find", "sec-2")
+        self.assertIn("Matches for sec-2: 1", out)
+        self.assertIn("- 2026-10-01 seen (all-2026-10-01.md)", out)
+        self.assertIn("Matches for app\\a: 1", self.run_history(files, "--find", "app\\a"))
+
+    def test_all_lists_everything(self):
+        files = {"all-2026-10-01.md": report(*[finding("SEC-2", f"f{n}.php:1") for n in range(12)],
+                                             fixed=["SEC-4 Old (z.php)"], accepted=["SEC-5 y.php: reason"])}
+        self.assertIn("2 more, use --all", self.run_history(files))
+        out = self.run_history(files, "--all")
+        self.assertNotIn("more, use", out)
+        self.assertIn("SEC-4 z.php: Old (all-2026-10-01.md)", out)
+        self.assertIn("SEC-5 y.php: (no title)", out)
+
+    def test_config(self):
+        config = ('{"laporan": "audit", "terima": ['
+                  '{"id": "SEC-1", "reason": "x", "until": "2026-12-01"},'
+                  '{"id": "SEC-2", "path": "a.php", "reason": "x", "until": "2027-01-10"},'
+                  '{"id": "SEC-3", "reason": "x", "until": "2027-12-01"}]}')
+        out = self.run_history({"all-2026-10-01.md": report()}, config=config, folder="audit")
+        self.assertIn("SEC-1 (every file): expired 2026-12-01", out)
+        self.assertIn("SEC-2 a.php: expires 2027-01-10", out)
+        self.assertNotIn("SEC-3", out)
+
+    def test_unreadable_input_is_reported(self):
+        old = "**🟠 [HIGH] No ID in kwav 1.0**\nLocation: a.php:1\n"
+        out = self.run_history({"all-2026-10-01.md": old, "notes.md": "x"}, config="{broken")
+        self.assertIn("1 finding(s) without a readable ID", out)
+        self.assertIn(".kwav.json could not be read", out)
+        self.assertIn("No kwav reports", self.run_history({}, code=1))
+
+
+if __name__ == "__main__":
+    unittest.main()

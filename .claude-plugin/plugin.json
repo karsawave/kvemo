@@ -1,0 +1,10 @@
+{
+  "name": "kvemo",
+  "version": "0.1.0",
+  "description": "History of kwav audit findings: what is open, for how long, what was fixed, and what came back. Read-only and local.",
+  "author": { "name": "karsawave" },
+  "license": "MIT",
+  "homepage": "https://github.com/karsawave/kvemo",
+  "repository": "github:karsawave/kvemo",
+  "keywords": ["audit", "history", "memory", "regression", "kwav"]
+}

@@ -1,0 +1,67 @@
+# kvemo
+
+**English** · [Bahasa Indonesia](README.id.md)
+
+kvemo (Karsa Wave Memory) is the memory of [kwav](https://github.com/karsawave/kwav) audits. It reads the reports kwav already saved in your project and shows which findings are open and since when, which were fixed, which came back, and which accepted risks expire soon.
+
+It is read-only and local: no database, no embeddings, no network. The reports in your repo are the storage.
+
+## What it looks like
+
+```
+Reports: 4, all-2026-10-01.md to all-2026-12-20.md
+Open 6 · Regressed 1 · Fixed 5 · Not seen 1 · Accepted 1
+
+Regressed
+- [CRITICAL] SEC-13 invoice.php: IDOR on invoice endpoint, back since 2026-12-20
+Open (most severe, then oldest)
+- [HIGH] SEC-17 profile.php: Email change form has no CSRF token, since 2026-10-01
+Next step: fix SEC-13 again and add a test for it.
+```
+
+## Install
+
+Claude Code, with the `kvemo-historian` subagent:
+
+```
+/plugin marketplace add karsawave/kvemo
+/plugin install kvemo@kvemo
+```
+
+From a clone, or for another agent, copy `skills/kvemo` into the folder your agent reads (`~/.claude/skills/`, `~/.agents/skills/`). For Claude Code, also copy `agents/kvemo-historian.md` to `~/.claude/agents/`.
+
+Needs Python 3.8 or newer, with no packages, and reports from kwav 1.1.0 or newer.
+
+## Usage
+
+```
+/kwav history             overview
+/kwav history SEC-13      timeline of one finding ID
+/kwav history src/api     findings in matching paths
+```
+
+`/kvemo` works too, and so do plain questions: "which findings came back?" The script also runs on its own:
+
+```
+python -I skills/kvemo/scripts/history.py <project> [--find TEXT | --all]
+```
+
+## What a status means
+
+| Status | Meaning |
+|---|---|
+| open | in the last report that covered it |
+| regressed | listed as fixed once, then reported again |
+| fixed | listed under "Fixed since last report" |
+| not seen | absent from a later full report, but never listed as fixed |
+| accepted | listed under "Accepted" |
+
+A finding is one ID in one file, so a merged finding counts once per ID. The history shows what audits reported. Only a new audit checks the code.
+
+## Credits
+
+The ideas of version history and flagging stale items come from [memora](https://github.com/agentic-box/memora) (MIT). kvemo contains none of its code. For a general agent memory, use memora.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,11 @@
+{
+  "name": "kvemo",
+  "owner": { "name": "karsawave" },
+  "plugins": [
+    {
+      "name": "kvemo",
+      "source": "./",
+      "description": "History of kwav audit findings: what is open, for how long, what was fixed, and what came back. Read-only and local."
+    }
+  ]
+}
