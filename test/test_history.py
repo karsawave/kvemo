@@ -142,7 +142,32 @@ class HistoryTest(unittest.TestCase):
         out = self.run_history({"all-2026-10-01.md": old, "notes.md": "x"}, config="{broken")
         self.assertIn("1 finding(s) without a readable ID", out)
         self.assertIn(".kwav.json could not be read", out)
-        self.assertIn("No kwav reports", self.run_history({}, code=1))
+        self.assertIn("No audit reports", self.run_history({}, code=1))
+
+    def test_other_tool_without_kwav(self):
+        first = ("# Scan\n\n## Findings\n\n### [HIGH] AUTH-7 Weak token\n- **Location:** `src/auth.py:4`\n\n"
+                 "### [LOW] CVE-2024-1234 Old library\nLocation: package.json\n")
+        files = {"2026-10-01-scan.md": first,
+                 "2026-10-02-scan.md": "## Fixed\n- AUTH-7 Weak token (src/auth.py)\n",
+                 "2026-10-03-scan.md": "## Findings\n### [HIGH] AUTH-7 Weak token\nLocation: src/auth.py:9\n"}
+        out = self.run_history(files, folder="docs/audit")
+        self.assertIn("0 open, 1 regressed, 0 fixed, 1 not seen", out)
+        self.assertIn("AUTH-7 src/auth.py: Weak token [scan] (back since 2026-10-03)", out)
+        self.assertIn("Matches for cve-2024-1234: 1", self.run_history(files, "--find", "cve-2024-1234", folder="docs/audit"))
+        self.assertIn("1 regressed", self.run_history(files, "--reports", "out", folder="out"))
+
+    def test_clean_report_of_other_tool_closes_nothing_as_fixed(self):
+        out = self.run_history({"scan-2026-10-01.md": finding("SEC-2", "a.php:3"), "scan-2026-10-02.md": "All good.\n"})
+        self.assertIn("0 open, 0 regressed, 0 fixed, 1 not seen", out)
+
+    def test_sources_do_not_affect_each_other(self):
+        out = self.run_history({
+            "scan-2026-10-01.md": finding("SEC-2", "a.php:3"),
+            "all-2026-10-02.md": report(fixed=["SEC-2 Some title (a.php)"]),
+            "notes-2026-10-03.md": "Meeting notes\n",
+        })
+        self.assertIn("Reports: 2 ", out)
+        self.assertIn("1 open, 0 regressed, 1 fixed, 0 not seen", out)
 
 
 if __name__ == "__main__":

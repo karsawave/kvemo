@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Works without kwav: reads reports of any tool that follows the "Report format" in `SKILL.md`, with any ID prefix
+- Each tool has its own history, so a report of one tool never changes the status of another tool's findings
+- Without a configured folder, also looks in `docs/audit` and `docs/audits`
+
 ## kvemo (Karsa Wave Memory) 0.1.0 · 2026-12-28
 - First version: `kvemo` skill, read-only `kvemo-historian` subagent, and `history.py`, which builds the history of kwav findings from saved reports (open, regressed, fixed, not seen, accepted)
 - Warns when a finding, fixed, or accepted line in a report cannot be read

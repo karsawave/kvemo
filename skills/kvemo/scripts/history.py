@@ -1,9 +1,11 @@
-"""History of kwav findings, built from the reports a project already has.
+"""History of audit findings, built from the reports a project already has.
 
 Usage: python -I history.py [project] [--find TEXT | --all] [--reports DIR] [--today YYYY-MM-DD]
 
 Read-only, standard library only, no network. Prints IDs, paths, titles, and
 report names. Never prints evidence, because evidence can contain secrets.
+
+Reads kwav reports, and reports of any other tool that follow "Report format" in SKILL.md.
 """
 import argparse
 import datetime
@@ -19,16 +21,24 @@ MODULES = {
 }
 SEVERITY = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
 SECTIONS = {
+    "findings": "findings", "temuan": "findings",
     "fixed since last report": "fixed", "diperbaiki sejak laporan terakhir": "fixed",
+    "fixed": "fixed", "diperbaiki": "fixed",
     "accepted": "accepted", "diterima": "accepted",
     "not checked": "other", "tidak dicek": "other",
     "fix order": "other", "urutan perbaikan": "other",
 }
-ID = r"(?:%s)-(?:\d+|[A-Z]\d*)" % "|".join(MODULES)
+ID = r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-(?:\d+|[A-Z]\d*)"
 IDS = rf"({ID}(?:,\s*{ID})*)"
-NAME = re.compile(r"(all|%s)-(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.md" % "|".join(MODULES.values()))
+DATE = r"\d{4}-\d{2}-\d{2}"
+# "all-2026-10-01-2.md" or "2026-10-01-scan.md"
+NAME = re.compile(rf"(\w[\w.-]*?)-({DATE})(?:-(\d+))?\.md")
+DATE_FIRST_NAME = re.compile(rf"({DATE})-(\w[\w.-]*)\.md")
+KWAV = "kwav"
+KWAV_REPORTS = {"all", *MODULES.values()}
+DEFAULT_FOLDERS = ("docs/kwav", "docs/audit", "docs/audits")
 FINDING = re.compile(rf"\W*\[({'|'.join(SEVERITY)})\]\s+{IDS}\s+(.+)")
-LOCATION = re.compile(r"(?:Location|Lokasi):\s*(.+)")
+LOCATION = re.compile(r"\W*(?:Location|Lokasi):\**\s*(.+)")
 LIMIT = 10
 SOON_DAYS = 30
 
@@ -55,9 +65,19 @@ def visible_lines(text):
             yield "".join(c for c in line if c.isprintable()).strip()
 
 
+def split_name(filename):
+    """Return (report name, date, number), or None when the file is not a dated report."""
+    m = NAME.fullmatch(filename)
+    if m:
+        return m.group(1), m.group(2), int(m.group(3) or 1)
+    m = DATE_FIRST_NAME.fullmatch(filename)
+    return (m.group(2), m.group(1), 1) if m else None
+
+
 def parse_report(path):
-    module, date, number = NAME.fullmatch(path.name).groups()
-    report = {"name": path.name, "module": module, "date": date, "number": int(number or 1),
+    module, date, number = split_name(path.name)
+    source = KWAV if module in KWAV_REPORTS else module
+    report = {"name": path.name, "module": module, "source": source, "date": date, "number": number,
               "diff": False, "skipped": set(), "seen": {}, "fixed": {}, "accepted": {}, "unread": 0, "unread_lines": 0}
     section, pending = "findings", None
     for line in visible_lines(path.read_text(encoding="utf-8", errors="replace")):
@@ -106,25 +126,43 @@ def parse_report(path):
     return report
 
 
+def read_reports(folder):
+    """Every report in the folder, oldest first.
+
+    A source other than kwav counts only if one of its files has finding lines,
+    so dated notes in the same folder are left out.
+    """
+    if not folder.is_dir():
+        return []
+    reports = [parse_report(p) for p in folder.glob("*.md") if split_name(p.name)]
+    sources = {r["source"] for r in reports if r["seen"] or r["fixed"] or r["accepted"] or r["unread"]}
+    return sorted((r for r in reports if r["source"] in sources | {KWAV}),
+                  key=lambda r: (r["date"], r["number"], r["name"]))
+
+
 def covers(report, finding_id):
-    module = MODULES[finding_id.split("-")[0]]
-    return (not report["diff"] and report["module"] in ("all", module)
-            and module not in report["skipped"])
+    """Whether a finding from the same source would be in this report if it still existed."""
+    if report["diff"]:
+        return False
+    if report["source"] != KWAV:
+        return True
+    module = MODULES.get(finding_id.split("-")[0])
+    return module is not None and report["module"] in ("all", module) and module not in report["skipped"]
 
 
 def build(reports):
-    """One entry per ID + path, with its events in report order."""
+    """One entry per ID + path + source, with its events in report order."""
     entries = {}
     for r in reports:
         for event in ("fixed", "accepted", "seen"):
             for key, value in r[event].items():
-                e = entries.setdefault(key, {"severity": "", "title": "", "events": []})
+                e = entries.setdefault((*key, r["source"]), {"severity": "", "title": "", "events": []})
                 if event == "seen":
                     e["severity"], e["title"] = value
                 e["title"] = e["title"] or value
                 e["events"].append((event, r))
         for key, e in entries.items():
-            if e["events"][-1][1] is not r and e["events"][-1][0] == "seen" and covers(r, key[0]):
+            if key[2] == r["source"] and e["events"][-1][1] is not r and e["events"][-1][0] == "seen" and covers(r, key[0]):
                 e["events"].append(("missing", r))
     for e in entries.values():
         names = [name for name, _ in e["events"]]
@@ -141,10 +179,10 @@ def build(reports):
 def merge(entries):
     """IDs that share one finding (same file, title, and history) become one entry."""
     groups = {}
-    for (finding_id, path), e in entries.items():
+    for (finding_id, path, source), e in entries.items():
         history = tuple((name, r["name"]) for name, r in e["events"])
-        groups.setdefault((path, e["title"] or finding_id, history), []).append((finding_id, e))
-    return {(", ".join(i for i, _ in g), path): g[0][1] for (path, _, _), g in groups.items()}
+        groups.setdefault((path, source, e["title"] or finding_id, history), []).append((finding_id, e))
+    return {(", ".join(i for i, _ in g), path, source): g[0][1] for (path, source, _, _), g in groups.items()}
 
 
 def load_config(root):
@@ -177,7 +215,8 @@ def acceptance_dates(config, today):
 
 def describe(key, e):
     severity = f"[{e['severity']}] " if e["severity"] else ""
-    return f"{severity}{key[0]} {key[1]}: {e['title'] or '(no title)'}"
+    source = "" if key[2] == KWAV else f" [{key[2]}]"
+    return f"{severity}{key[0]} {key[1]}: {e['title'] or '(no title)'}{source}"
 
 
 def block(title, lines, limit):
@@ -190,25 +229,26 @@ def block(title, lines, limit):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(description="History of kwav findings.")
+    ap = argparse.ArgumentParser(description="History of audit findings.")
     ap.add_argument("project", nargs="?", default=".")
     ap.add_argument("--find", help="finding ID (exact) or part of a path")
     ap.add_argument("--all", action="store_true", help="full lists, including fixed and accepted findings")
-    ap.add_argument("--reports", help="report folder, default from .kwav.json or docs/kwav")
+    ap.add_argument("--reports", help="report folder, default from .kwav.json, else the first of "
+                    + ", ".join(DEFAULT_FOLDERS) + " with reports")
     ap.add_argument("--today", type=datetime.date.fromisoformat, default=datetime.date.today())
     args = ap.parse_args()
 
     root = Path(args.project)
     config, warning = load_config(root)
-    folder = root / str(args.reports or config.get("reports") or config.get("laporan") or "docs/kwav")
-    files = [p for p in folder.glob("*.md") if NAME.fullmatch(p.name)] if folder.is_dir() else []
+    chosen = args.reports or config.get("reports") or config.get("laporan")
+    folders = [root / str(name) for name in ([chosen] if chosen else DEFAULT_FOLDERS)]
+    folder, reports = next(((f, found) for f in folders if (found := read_reports(f))), (None, []))
     if warning:
         print(f"Warning: {warning}")
-    if not files:
-        print(f"No kwav reports in {folder.as_posix()}")
+    if not reports:
+        print("No audit reports in " + ", ".join(f.as_posix() for f in folders))
         return 1
 
-    reports = sorted((parse_report(p) for p in files), key=lambda r: (r["date"], r["number"], r["name"]))
     entries = build(reports)
     print(f"Reports: {len(reports)} ({reports[0]['name']} to {reports[-1]['name']}) in {folder.as_posix()}")
     for r in reports:
