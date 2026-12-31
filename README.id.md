@@ -6,7 +6,7 @@
 
 [English](README.md) · **Bahasa Indonesia**
 
-kvemo (Karsa Wave Memory) adalah memori audit [kwav](https://github.com/karsawave/kwav). kvemo membaca laporan yang sudah disimpan kwav di proyek Anda, lalu menunjukkan temuan yang masih terbuka dan sejak kapan, yang sudah diperbaiki, yang muncul lagi, dan risiko diterima yang hampir kedaluwarsa.
+kvemo (Karsa Wave Memory) adalah memori audit kode. kvemo membaca laporan audit yang sudah tersimpan di proyek Anda, dari [kwav](https://github.com/karsawave/kwav) atau alat lain, lalu menunjukkan temuan yang masih terbuka dan sejak kapan, yang sudah diperbaiki, yang muncul lagi, dan risiko diterima yang hampir kedaluwarsa.
 
 kvemo hanya membaca dan bekerja lokal: tanpa database, tanpa embedding, tanpa jaringan. Penyimpanannya adalah laporan di repo Anda.
 
@@ -36,21 +36,35 @@ Dari hasil clone, atau untuk agent lain, salin `skills/kvemo` ke folder yang dib
 
 Untuk Claude.ai, unduh `kvemo.skill` dari [Releases](https://github.com/karsawave/kvemo/releases) lalu unggah di Settings, Skills.
 
-Butuh Python 3.8 atau lebih baru, tanpa paket tambahan, dan laporan dari kwav 1.1.0 atau lebih baru.
+Butuh Python 3.8 atau lebih baru, tanpa paket tambahan, dan laporan audit yang tersimpan: dari kwav 1.1.0 atau lebih baru, atau dengan [format di bawah](#laporan-dari-alat-lain). kwav sendiri tidak harus terpasang.
 
 ## Pakai
 
 ```
-/kwav riwayat             ringkasan
-/kwav riwayat SEC-13      linimasa satu ID temuan
-/kwav riwayat src/api     temuan di path yang cocok
+/kvemo             ringkasan
+/kvemo SEC-13      linimasa satu ID temuan
+/kvemo src/api     temuan di path yang cocok
 ```
 
-`/kvemo` juga bisa, begitu pula pertanyaan biasa: "temuan mana yang muncul lagi?" Skripnya bisa dijalankan sendiri:
+Pertanyaan biasa juga bisa: "temuan mana yang muncul lagi?" Kalau kwav terpasang, `/kwav riwayat` hasilnya sama. Agent atau skill lain bisa menjalankan subagent `kvemo-historian`. Skripnya bisa dijalankan sendiri:
 
 ```
-python -I skills/kvemo/scripts/history.py <proyek> [--find TEKS | --all]
+python -I skills/kvemo/scripts/history.py <proyek> [--find TEKS | --all] [--reports FOLDER]
 ```
+
+## Laporan dari alat lain
+
+Beri nama file `<nama>-YYYY-MM-DD.md` atau `YYYY-MM-DD-<nama>.md`, lalu tulis tiap temuan seperti ini:
+
+```
+[HIGH] AUTH-7 Token lemah
+Lokasi: src/auth.py:4
+
+Diperbaiki
+- AUTH-7 Token lemah (src/auth.py)
+```
+
+Simpan di `docs/audit/`, atau pakai `--reports`. Tiap `<nama>` punya riwayat sendiri, jadi satu alat tidak pernah menutup temuan alat lain. Aturan lengkapnya ada di [SKILL.md](skills/kvemo/SKILL.md#report-format).
 
 ## Arti status
 
@@ -58,8 +72,8 @@ python -I skills/kvemo/scripts/history.py <proyek> [--find TEKS | --all]
 |---|---|
 | terbuka (`open`) | ada di laporan terakhir yang mencakupnya |
 | muncul lagi (`regressed`) | pernah tercatat diperbaiki, lalu dilaporkan lagi |
-| diperbaiki (`fixed`) | tercatat di "Diperbaiki sejak laporan terakhir" |
-| tidak terlihat (`not seen`) | tidak ada di laporan penuh berikutnya, tapi tidak pernah tercatat diperbaiki |
+| diperbaiki (`fixed`) | tercatat di "Diperbaiki" atau "Diperbaiki sejak laporan terakhir" |
+| tidak terlihat (`not seen`) | tidak ada di laporan penuh berikutnya dari sumber yang sama, tapi tidak pernah tercatat diperbaiki |
 | diterima (`accepted`) | tercatat di "Diterima" |
 
 Satu temuan adalah satu ID di satu file. ID yang digabung di laporan dihitung sebagai satu selama riwayatnya sama. Riwayat menunjukkan apa yang dilaporkan audit. Hanya audit baru yang memeriksa kodenya.

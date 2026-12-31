@@ -2,8 +2,9 @@
 
 This repo is one Agent Skill, `skills/kvemo/`, and one subagent, `agents/kvemo-historian.md`. kwav uses them for `/kwav history`.
 
+- This skill must work on its own and when any agent or skill calls it. kwav is one caller, never a requirement: do not make a step depend on kwav being installed, on its files, or on another skill. Anything from another skill is optional input with a fallback, and the subagent talks about "the caller", not kwav.
 - Everything in the skill is English. Docs come in pairs: `README.md` (English) and `README.id.md` (Indonesian).
-- `scripts/history.py` parses the format in kwav's `skills/kwav/templates/report.md`, in both languages. If that format, a module prefix, or a section label changes, change the script and its tests too.
+- `scripts/history.py` parses the format in kwav's `skills/kwav/templates/report.md`, in both languages, and the smaller "Report format" in `SKILL.md` that any tool can write. If either format, a module prefix, or a section label changes, change the script and its tests too.
 - Keep it read-only, local, and standard library only. It never prints evidence from a report.
 - If the summary format changes, check "History delegation" in kwav's `SKILL.md`.
 - Run `python test/test_history.py` after every change.

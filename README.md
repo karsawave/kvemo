@@ -6,7 +6,7 @@
 
 **English** · [Bahasa Indonesia](README.id.md)
 
-kvemo (Karsa Wave Memory) is the memory of [kwav](https://github.com/karsawave/kwav) audits. It reads the reports kwav already saved in your project and shows which findings are open and since when, which were fixed, which came back, and which accepted risks expire soon.
+kvemo (Karsa Wave Memory) is the memory of code audits. It reads the audit reports already saved in your project, from [kwav](https://github.com/karsawave/kwav) or any other tool, and shows which findings are open and since when, which were fixed, which came back, and which accepted risks expire soon.
 
 It is read-only and local: no database, no embeddings, no network. The reports in your repo are the storage.
 
@@ -36,21 +36,35 @@ From a clone, or for another agent, copy `skills/kvemo` into the folder your age
 
 For Claude.ai, download `kvemo.skill` from [Releases](https://github.com/karsawave/kvemo/releases) and upload it in Settings, Skills.
 
-Needs Python 3.8 or newer, with no packages, and reports from kwav 1.1.0 or newer.
+Needs Python 3.8 or newer, with no packages, and saved audit reports: from kwav 1.1.0 or newer, or in the [format below](#reports-from-other-tools). kwav itself does not have to be installed.
 
 ## Usage
 
 ```
-/kwav history             overview
-/kwav history SEC-13      timeline of one finding ID
-/kwav history src/api     findings in matching paths
+/kvemo             overview
+/kvemo SEC-13      timeline of one finding ID
+/kvemo src/api     findings in matching paths
 ```
 
-`/kvemo` works too, and so do plain questions: "which findings came back?" The script also runs on its own:
+Plain questions work too: "which findings came back?" With kwav installed, `/kwav history` does the same. Any other agent or skill can start the `kvemo-historian` subagent. The script also runs on its own:
 
 ```
-python -I skills/kvemo/scripts/history.py <project> [--find TEXT | --all]
+python -I skills/kvemo/scripts/history.py <project> [--find TEXT | --all] [--reports DIR]
 ```
+
+## Reports from other tools
+
+Name the file `<name>-YYYY-MM-DD.md` or `YYYY-MM-DD-<name>.md` and write each finding like this:
+
+```
+[HIGH] AUTH-7 Weak token
+Location: src/auth.py:4
+
+Fixed
+- AUTH-7 Weak token (src/auth.py)
+```
+
+Put the files in `docs/audit/`, or pass `--reports`. Each `<name>` has its own history, so one tool never closes the findings of another. The full rules are in [SKILL.md](skills/kvemo/SKILL.md#report-format).
 
 ## What a status means
 
@@ -58,8 +72,8 @@ python -I skills/kvemo/scripts/history.py <project> [--find TEXT | --all]
 |---|---|
 | open | in the last report that covered it |
 | regressed | listed as fixed once, then reported again |
-| fixed | listed under "Fixed since last report" |
-| not seen | absent from a later full report, but never listed as fixed |
+| fixed | listed under "Fixed" or "Fixed since last report" |
+| not seen | absent from a later full report of the same source, but never listed as fixed |
 | accepted | listed under "Accepted" |
 
 A finding is one ID in one file. IDs that a report merged are counted together while they share the same history. The history shows what audits reported. Only a new audit checks the code.
