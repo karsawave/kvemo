@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- The `kvemo-historian` description puts any caller first, with kwav as an example
+- README: "Related skills" lists the other skills of the family, and a new "Contributing" section
+- Issue forms for wrong results and ideas
+
 ## kvemo (Karsa Wave Memory) 0.2.0 · 2026-12-31
 - Works without kwav: reads reports of any tool that follows the "Report format" in `SKILL.md`, with any ID prefix
 - Each tool has its own history, so a report of one tool never changes the status of another tool's findings

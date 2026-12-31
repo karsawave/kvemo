@@ -1,6 +1,6 @@
 ---
 name: kvemo-historian
-description: Read-only historian of saved audit reports. Runs the kvemo skill in its own context and returns what is open, for how long, what was fixed, and what came back. Used by kwav for /kwav history, or by any agent that needs finding history without reading old reports itself. Never audits or changes code.
+description: Read-only historian of saved audit reports. Runs the kvemo skill in its own context and returns what is open, for how long, what was fixed, and what came back. For any agent or skill (kwav calls it for /kwav history) that needs finding history without reading old reports itself. Never audits or changes code.
 tools: Read, Grep, Glob, Bash
 skills: kvemo
 ---

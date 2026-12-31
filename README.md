@@ -78,9 +78,25 @@ Put the files in `docs/audit/`, or pass `--reports`. Each `<name>` has its own h
 
 A finding is one ID in one file. IDs that a report merged are counted together while they share the same history. The history shows what audits reported. Only a new audit checks the code.
 
+## Related skills
+
+kvemo works on its own. These skills from the same family are optional, and each has its own repo:
+
+| Skill | Use it for |
+|---|---|
+| [kwav](https://github.com/karsawave/kwav) | Audit a whole project or one area, and save a report |
+| [kvgate](https://github.com/karsawave/kvgate) | Verdict on a change before a merge or deploy |
+| [kvmap](https://github.com/karsawave/kvmap) | What a change to a function or file can touch |
+| [GuShot](https://github.com/karsawave/gushot) | Screenshots for user guides |
+| [kvidi](https://github.com/karsawave/kvidi) | Videos, app demos, and tutorials |
+
 ## Credits
 
 The ideas of version history and flagging stale items come from [memora](https://github.com/agentic-box/memora) (MIT). kvemo contains none of its code. For a general agent memory, use memora.
+
+## Contributing
+
+Read [AGENTS.md](AGENTS.md) for the working rules and test commands. Bugs and ideas go in [issues](https://github.com/karsawave/kvemo/issues/new/choose). Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

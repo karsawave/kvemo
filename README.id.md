@@ -78,9 +78,25 @@ Simpan di `docs/audit/`, atau pakai `--reports`. Tiap `<nama>` punya riwayat sen
 
 Satu temuan adalah satu ID di satu file. ID yang digabung di laporan dihitung sebagai satu selama riwayatnya sama. Riwayat menunjukkan apa yang dilaporkan audit. Hanya audit baru yang memeriksa kodenya.
 
+## Skill terkait
+
+kvemo bisa dipakai sendiri. Skill lain dari keluarga yang sama ini opsional, masing-masing di repo sendiri:
+
+| Skill | Kegunaan |
+|---|---|
+| [kwav](https://github.com/karsawave/kwav) | Mengaudit seluruh proyek atau satu bidang, lalu menyimpan laporan |
+| [kvgate](https://github.com/karsawave/kvgate) | Verdict atas perubahan sebelum merge atau deploy |
+| [kvmap](https://github.com/karsawave/kvmap) | Apa saja yang terkena perubahan sebuah fungsi atau file |
+| [GuShot](https://github.com/karsawave/gushot) | Screenshot untuk buku panduan |
+| [kvidi](https://github.com/karsawave/kvidi) | Video, demo aplikasi, dan tutorial |
+
 ## Kredit
 
 Ide riwayat versi dan penanda item usang berasal dari [memora](https://github.com/agentic-box/memora) (MIT). kvemo tidak memuat kodenya. Untuk memori agent secara umum, pakai memora.
+
+## Berkontribusi
+
+Aturan kerja dan perintah test ada di [AGENTS.md](AGENTS.md). Bug dan ide masuk ke [issues](https://github.com/karsawave/kvemo/issues/new/choose). Perubahan per versi: [CHANGELOG.md](CHANGELOG.md).
 
 ## Lisensi
 
