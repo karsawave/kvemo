@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## kvemo (Karsa Wave Memory) 0.2.1 · 2026-12-31
 - The `kvemo-historian` description puts any caller first, with kwav as an example
 - README: "Related skills" lists the other skills of the family, and a new "Contributing" section
 - Issue forms for wrong results and ideas
