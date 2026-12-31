@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## kvemo (Karsa Wave Memory) 0.2.0 · 2026-12-31
 - Works without kwav: reads reports of any tool that follows the "Report format" in `SKILL.md`, with any ID prefix
 - Each tool has its own history, so a report of one tool never changes the status of another tool's findings
 - Without a configured folder, also looks in `docs/audit` and `docs/audits`

@@ -1,6 +1,6 @@
 {
   "name": "kvemo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "History of audit findings, from kwav or any tool with the same simple report format: what is open, for how long, what was fixed, and what came back. Read-only and local.",
   "author": { "name": "karsawave" },
   "license": "MIT",
