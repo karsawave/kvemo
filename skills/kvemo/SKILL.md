@@ -4,7 +4,7 @@ description: kvemo (Karsa Wave Memory). Use when the user asks about the history
 license: MIT
 compatibility: Works without kwav. Needs saved audit reports, from kwav 1.1.0 or newer or in the format described in this file. The script needs Python 3.8+, standard library only.
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
   author: karsawave
   repository: https://github.com/karsawave/kvemo
 ---
