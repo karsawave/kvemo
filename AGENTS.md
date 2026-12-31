@@ -29,6 +29,6 @@ Write code that a programmer who has never seen this repo can follow.
 
 Only when asked.
 
-1. Bump the version in `skills/kvemo/SKILL.md` and `.claude-plugin/plugin.json`.
+1. Bump the version in `skills/kvemo/SKILL.md`, `.claude-plugin/plugin.json`, and the placeholder in `.github/ISSUE_TEMPLATE/bug_report.yml`.
 2. Rename `## Unreleased` in `CHANGELOG.md` to `## kvemo (Karsa Wave Memory) X.Y.Z · YYYY-MM-DD`.
 3. Commit `Release X.Y.Z`, tag `vX.Y.Z`, push both. The `release` workflow checks the versions, builds `kvemo.skill`, and publishes the release with that CHANGELOG section as notes.
